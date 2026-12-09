@@ -144,3 +144,21 @@ openssh-sftp-server
 unzip
 tar
 gzip
+
+# === 轻量级开发与调试工具 ===
+python3
+python3-pip
+git
+git-http
+tmux
+vim-fuller
+jq
+less
+tree
+file
+diffutils
+patch
+openssh-client
+bind-dig
+lsof
+strace
