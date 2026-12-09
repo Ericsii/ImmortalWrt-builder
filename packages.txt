@@ -1,0 +1,148 @@
+# ImmortalWrt 25.12.2 x86_64 软件包清单
+# 说明：
+# - 以 # 开头的行为注释，空行会被忽略
+# - 以 - 开头的包表示从默认镜像中移除（如 -dnsmasq）
+# - 构建前脚本会自动对照 ImmortalWrt 官方软件源校验包名，源中不存在的包会被自动跳过并在构建摘要中列出
+
+# === 基础系统与中文 LuCI ===
+luci
+luci-ssl
+luci-i18n-base-zh-cn
+luci-i18n-firewall-zh-cn
+luci-i18n-package-manager-zh-cn
+-dnsmasq
+dnsmasq-full
+
+# === 硬件驱动 (i7-1165G7 + 双 I211 + AX210 + NVMe + 核显硬解) ===
+kmod-igb
+kmod-iwlwifi
+iwlwifi-firmware-ax210
+wpad-openssl
+kmod-drm-i915
+intel-microcode
+kmod-nvme
+kmod-usb-storage
+kmod-usb-storage-uas
+kmod-usb3
+lm-sensors
+
+# === 文件系统与网络挂载 ===
+kmod-fs-ext4
+kmod-fs-exfat
+kmod-fs-ntfs3
+kmod-fs-cifs
+cifsmount
+kmod-fs-nfs
+kmod-fs-nfsd
+
+# === 网络加速与代理底层依赖 (BBR / FullCone / TUN / TPROXY / WireGuard) ===
+kmod-tcp-bbr
+kmod-nft-fullcone
+kmod-tun
+kmod-inet-diag
+kmod-nft-tproxy
+kmod-nft-socket
+kmod-wireguard
+ip-full
+
+# === Docker 与磁盘管理 ===
+dockerd
+docker-compose
+luci-app-dockerman
+luci-i18n-dockerman-zh-cn
+luci-app-diskman
+luci-i18n-diskman-zh-cn
+
+# === 文件共享 (Samba4 / NFS / FTP / CIFS 挂载) ===
+samba4-server
+luci-app-samba4
+luci-i18n-samba4-zh-cn
+nfs-kernel-server
+nfs-kernel-server-utils
+rpcbind
+vsftpd
+luci-app-vsftpd
+luci-app-cifs-mount
+hd-idle
+luci-app-hd-idle
+luci-i18n-hd-idle-zh-cn
+
+# === 远程访问 / VPN / 内网穿透 / DDNS ===
+tailscale
+wireguard-tools
+luci-proto-wireguard
+zerotier
+luci-app-zerotier
+luci-i18n-zerotier-zh-cn
+frpc
+luci-app-frpc
+luci-i18n-frpc-zh-cn
+frps
+luci-app-frps
+luci-i18n-frps-zh-cn
+ddns-scripts
+ddns-scripts-cloudflare
+ddns-scripts-dnspod
+luci-app-ddns
+luci-i18n-ddns-zh-cn
+luci-app-acme
+luci-i18n-acme-zh-cn
+luci-app-upnp
+luci-i18n-upnp-zh-cn
+etherwake
+luci-app-wol
+luci-i18n-wol-zh-cn
+luci-app-socat
+luci-i18n-socat-zh-cn
+
+# === 监控 / 流控 / 下载 / 常用 LuCI 插件 ===
+netdata
+luci-app-ttyd
+luci-i18n-ttyd-zh-cn
+luci-app-nlbwmon
+luci-i18n-nlbwmon-zh-cn
+luci-app-sqm
+luci-i18n-sqm-zh-cn
+luci-app-mwan3
+luci-i18n-mwan3-zh-cn
+luci-app-aria2
+luci-i18n-aria2-zh-cn
+luci-app-arpbind
+luci-i18n-arpbind-zh-cn
+luci-app-autoreboot
+luci-i18n-autoreboot-zh-cn
+luci-app-ramfree
+luci-i18n-ramfree-zh-cn
+luci-app-vlmcsd
+luci-i18n-vlmcsd-zh-cn
+luci-app-udpxy
+luci-i18n-udpxy-zh-cn
+luci-app-adguardhome
+luci-app-mosdns
+luci-app-openclash
+luci-app-passwall
+
+# === 常用命令行工具 ===
+bash
+curl
+wget-ssl
+ca-bundle
+htop
+nano
+lsblk
+parted
+cfdisk
+e2fsprogs
+resize2fs
+fstrim
+blkid
+pciutils
+usbutils
+ethtool
+tcpdump
+iperf3
+rsync
+openssh-sftp-server
+unzip
+tar
+gzip

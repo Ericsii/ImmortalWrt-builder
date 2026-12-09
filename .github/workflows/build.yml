@@ -1,0 +1,138 @@
+name: Build ImmortalWrt x86_64 EFI Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'ImmortalWrt 版本号'
+        required: true
+        default: '25.12.2'
+      rootfs_size:
+        description: 'RootFS 分区大小 (MB)'
+        required: true
+        default: '1024'
+      lan_ip:
+        description: '默认 LAN IP'
+        required: true
+        default: '192.168.40.1'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk \
+            git gettext libssl-dev xsltproc rsync wget unzip python3 zstd curl
+
+      - name: Download ImmortalWrt ImageBuilder
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          URL="https://downloads.immortalwrt.org/releases/${VERSION}/targets/x86/64/immortalwrt-imagebuilder-${VERSION}-x86-64.Linux-x86_64.tar.zst"
+          echo "Downloading: $URL"
+          wget -q --show-progress "$URL" -O imagebuilder.tar.zst
+          tar --zstd -xf imagebuilder.tar.zst
+          mv immortalwrt-imagebuilder-${VERSION}-x86-64.Linux-x86_64 imagebuilder
+
+      - name: Prepare custom files
+        env:
+          LAN_IP: ${{ inputs.lan_ip }}
+        run: |
+          cp -r files imagebuilder/files
+          sed -i "s/__LAN_IP__/${LAN_IP}/g" imagebuilder/files/etc/uci-defaults/99-custom-init
+          chmod +x imagebuilder/files/etc/uci-defaults/99-custom-init
+
+      - name: Filter and verify packages against official repositories
+        working-directory: imagebuilder
+        run: |
+          # 使用 ImageBuilder 内置的 apk 校验每个包是否存在，避免因单个冷门包改名导致整体编译失败
+          APK_BIN=$(find staging_dir/host/bin -maxdepth 2 -name apk 2>/dev/null | head -n 1)
+          REPO_ARGS=""
+          if [ -f repositories ]; then
+            REPO_ARGS="--repositories-file repositories"
+          elif [ -d etc/apk/repositories.d ]; then
+            for f in etc/apk/repositories.d/*.list; do
+              [ -f "$f" ] && REPO_ARGS="$REPO_ARGS --repositories-file $f"
+            done
+          fi
+
+          KEYS_ARGS=""
+          if [ -d keys ]; then
+            KEYS_ARGS="--keys-dir keys"
+          fi
+
+          mkdir -p dl
+          VALID_PKGS=""
+          SKIPPED_PKGS=""
+
+          if [ -n "$APK_BIN" ] && [ -n "$REPO_ARGS" ]; then
+            echo "Using $APK_BIN ($REPO_ARGS) to fetch repository index..."
+            $APK_BIN $REPO_ARGS $KEYS_ARGS --allow-untrusted --cache-dir dl update || true
+            AVAILABLE_LIST=$($APK_BIN $REPO_ARGS $KEYS_ARGS --allow-untrusted --cache-dir dl search -q 2>/dev/null | sed 's/-[0-9].*$//' | sort -u || true)
+          else
+            AVAILABLE_LIST=""
+          fi
+
+          while IFS= read -r raw_line || [ -n "$raw_line" ]; do
+            pkg=$(echo "$raw_line" | sed 's/#.*//' | xargs)
+            [ -z "$pkg" ] && continue
+
+            if [[ "$pkg" == -* ]]; then
+              VALID_PKGS="$VALID_PKGS $pkg"
+              continue
+            fi
+
+            if [ -n "$AVAILABLE_LIST" ]; then
+              if $APK_BIN $REPO_ARGS $KEYS_ARGS --allow-untrusted --cache-dir dl search -e "$pkg" 2>/dev/null | grep -q .; then
+                VALID_PKGS="$VALID_PKGS $pkg"
+              else
+                echo "::warning::Package not found in official feeds, skipping: $pkg"
+                SKIPPED_PKGS="$SKIPPED_PKGS $pkg"
+              fi
+            else
+              VALID_PKGS="$VALID_PKGS $pkg"
+            fi
+          done < ../packages.txt
+
+          echo "VALID_PKGS=$VALID_PKGS" >> $GITHUB_ENV
+          echo "SKIPPED_PKGS=$SKIPPED_PKGS" >> $GITHUB_ENV
+
+          {
+            echo "## 软件包校验结果 (ImmortalWrt ${{ inputs.version }})"
+            echo ""
+            echo "### 已纳入编译的包"
+            echo '```'
+            echo "$VALID_PKGS" | tr ' ' '\n' | sed '/^$/d' | sort
+            echo '```'
+            if [ -n "$SKIPPED_PKGS" ]; then
+              echo ""
+              echo "### 官方源中未找到（已自动跳过，刷机后可手动安装第三方 .apk）"
+              echo '```'
+              echo "$SKIPPED_PKGS" | tr ' ' '\n' | sed '/^$/d' | sort
+              echo '```'
+            fi
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: Build custom EFI image
+        working-directory: imagebuilder
+        env:
+          ROOTFS_SIZE: ${{ inputs.rootfs_size }}
+        run: |
+          sed -i "s/CONFIG_TARGET_ROOTFS_PARTSIZE=.*/CONFIG_TARGET_ROOTFS_PARTSIZE=${ROOTFS_SIZE}/" .config
+          make image PROFILE="generic" PACKAGES="$VALID_PKGS" FILES="files"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: immortalwrt-${{ inputs.version }}-x86-64-custom-efi
+          path: |
+            imagebuilder/bin/targets/x86/64/*combined-efi.img.gz
+            imagebuilder/bin/targets/x86/64/*.manifest
+            imagebuilder/bin/targets/x86/64/sha256sums
+          retention-days: 14
