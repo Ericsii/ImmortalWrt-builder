@@ -93,7 +93,6 @@ etherwake
 luci-app-wol
 luci-i18n-wol-zh-cn
 luci-app-socat
-luci-i18n-socat-zh-cn
 
 # === 监控 / 流控 / 下载 / 常用 LuCI 插件 ===
 netdata
@@ -118,7 +117,6 @@ luci-i18n-vlmcsd-zh-cn
 luci-app-udpxy
 luci-i18n-udpxy-zh-cn
 luci-app-adguardhome
-luci-app-mosdns
 luci-app-openclash
 luci-app-passwall
 
