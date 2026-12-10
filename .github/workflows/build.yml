@@ -65,7 +65,7 @@ jobs:
           ROOTFS_SIZE: ${{ inputs.rootfs_size }}
         run: |
           sed -i "s/CONFIG_TARGET_ROOTFS_PARTSIZE=.*/CONFIG_TARGET_ROOTFS_PARTSIZE=${ROOTFS_SIZE}/" .config
-          make image PROFILE="generic" PACKAGES="$VALID_PKGS" FILES="files"
+          make image CONFIG_ISO_IMAGES= CONFIG_GRUB_IMAGES= PROFILE="generic" PACKAGES="$VALID_PKGS" FILES="files"
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
